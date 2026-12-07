@@ -130,6 +130,17 @@ public final class ServerGameTests {
             ModOptions.soundLevel >= 0.0F && ModOptions.soundLevel <= 1.0F);
         check("the particle count base is non-negative", ModOptions.particleCountBase >= 0);
         check(
+            "the debug tooltip option exists",
+            Module.config()
+                .getCategory(ModOptions.CATEGORY_GENERAL)
+                .containsKey(ModOptions.CONFIG_DEBUG_TOOLTIPS));
+        check(
+            "the debug tooltip option is read from the config",
+            ModOptions.debugTooltips == Module.config()
+                .getCategory(ModOptions.CATEGORY_GENERAL)
+                .get(ModOptions.CONFIG_DEBUG_TOOLTIPS)
+                .getBoolean(false));
+        check(
             "the data directory was created",
             Module.dataDirectory() != null && Module.dataDirectory()
                 .isDirectory());

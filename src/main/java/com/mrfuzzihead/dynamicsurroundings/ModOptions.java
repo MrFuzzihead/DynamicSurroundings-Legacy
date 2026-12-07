@@ -126,8 +126,9 @@ public final class ModOptions {
     public static final String CONFIG_MIN_RAIN_STRENGTH = "Default Minimum Rain Strength";
     public static final String CONFIG_MAX_RAIN_STRENGTH = "Default Maximum Rain Strength";
     public static final String CONFIG_FX_RANGE = "Special Effect Range";
+    public static final String CONFIG_DEBUG_TOOLTIPS = "Debug Tooltips";
     private static final List<String> generalSort = ImmutableList.<String>builder()
-        .add(CONFIG_FX_RANGE, CONFIG_MIN_RAIN_STRENGTH, CONFIG_MAX_RAIN_STRENGTH)
+        .add(CONFIG_FX_RANGE, CONFIG_MIN_RAIN_STRENGTH, CONFIG_MAX_RAIN_STRENGTH, CONFIG_DEBUG_TOOLTIPS)
         .build();
     @ConfigProcessor.Parameter(category = "general", property = "Default Minimum Rain Strength", defaultValue = "0.0")
     @ConfigProcessor.MinMaxFloat(min = 0.0F, max = 1.0F)
@@ -141,6 +142,10 @@ public final class ModOptions {
     @ConfigProcessor.MinMaxInt(min = 16, max = 32)
     @ConfigProcessor.Comment("Block radius/range around player for special effect application")
     public static int specialEffectRange = 16;
+    @ConfigProcessor.Parameter(category = "general", property = "Debug Tooltips", defaultValue = "false")
+    @ConfigProcessor.Comment("Append Dynamic Surroundings debug info (registry names, block map data) to WAILA and item tooltips. Authoring aid, off by default")
+    @ConfigProcessor.RestartRequired(world = false)
+    public static boolean debugTooltips = false;
     public static final String CATEGORY_AURORA = "aurora";
     public static final String CONFIG_AURORA_ENABLED = "Enabled";
     public static final String CONFIG_Y_PLAYER_RELATIVE = "Height Player Relative";
