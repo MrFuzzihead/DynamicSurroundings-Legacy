@@ -4,82 +4,63 @@ import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-
-import org.apache.commons.lang3.StringUtils;
 
 import com.mrfuzzihead.dynamicsurroundings.ModLog;
+import com.mrfuzzihead.dynamicsurroundings.ModOptions;
 import com.mrfuzzihead.dynamicsurroundings.client.footsteps.Footsteps;
 import com.mrfuzzihead.dynamicsurroundings.client.footsteps.mcpackage.interfaces.IBlockMap;
 
 import cpw.mods.fml.common.Optional.Interface;
 import cpw.mods.fml.common.Optional.Method;
 import cpw.mods.fml.common.event.FMLInterModComms;
-import cpw.mods.fml.common.eventhandler.EventPriority;
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import cpw.mods.fml.common.registry.GameData;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
 import mcp.mobius.waila.api.IWailaRegistrar;
 
+/**
+ * WAILA bridge that reports the block map data DS knows about a block.
+ *
+ * <p>
+ * The output is authoring information, not gameplay information: it is only registered when
+ * {@code ModOptions.debugTooltips} is enabled, and it never adds a mod name or a DS label to the tooltip (WAILA
+ * already reports the owning mod). The item tooltip half lives in {@link DebugTooltipHandler}.
+ * </p>
+ */
 @Interface(iface = "mcp.mobius.waila.api.IWailaDataProvider", modid = "Waila")
 public final class WailaHandler implements IWailaDataProvider {
 
+    private static final WailaHandler INSTANCE = new WailaHandler();
+
+    private WailaHandler() {}
+
     private List<String> gatherText(ItemStack stack, List<String> text, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
-        if (stack != null && stack.getItem() != null) {
-            text.add(EnumChatFormatting.GOLD + "dynamicsurroundings");
-            Item item = stack.getItem();
-            String blockName = GameData.getItemRegistry()
-                .getNameForObject(item);
-            if (!StringUtils.isEmpty(blockName)) {
-                StringBuilder builder = new StringBuilder();
-                builder.append(blockName);
-                if (stack.getHasSubtypes()) {
-                    builder.append(':')
-                        .append(stack.getItemDamage());
-                }
-
-                if (accessor != null) {
-                    builder.append('[')
-                        .append(accessor.getMetadata())
-                        .append(']');
-                }
-
-                text.add(builder.toString());
-            }
-
-            if (accessor != null && Footsteps.INSTANCE != null) {
-                IBlockMap bm = Footsteps.INSTANCE.getBlockMap();
-                if (bm != null) {
-                    bm.collectData(accessor.getBlock(), accessor.getMetadata(), text);
-                }
-            }
-
-            return text;
-        } else {
+        if (stack == null || stack.getItem() == null) {
             return text;
         }
-    }
 
-    private static final WailaHandler INSTANCE = new WailaHandler();
+        TooltipInfo.appendRegistryLine(text, stack, accessor != null ? accessor.getMetadata() : null);
+
+        if (accessor != null && Footsteps.INSTANCE != null) {
+            IBlockMap bm = Footsteps.INSTANCE.getBlockMap();
+            if (bm != null) {
+                bm.collectData(accessor.getBlock(), accessor.getMetadata(), text);
+            }
+        }
+
+        return text;
+    }
 
     @Method(modid = "Waila")
     public static void callbackRegister(IWailaRegistrar register) {
         ModLog.info("Registering Waila handler...");
         register.registerTailProvider(INSTANCE, Block.class);
-    }
-
-    private WailaHandler() {
-        MinecraftForge.EVENT_BUS.register(this);
     }
 
     @Method(modid = "Waila")
@@ -109,14 +90,16 @@ public final class WailaHandler implements IWailaDataProvider {
         return null;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
-    public void onToolTipEvent(ItemTooltipEvent event) {
-        if (event != null && event.itemStack != null && event.toolTip != null) {
-            this.gatherText(event.itemStack, event.toolTip, null, null);
-        }
-    }
-
+    /**
+     * Registers the debug tooltip hooks, but only when the player opted in via {@code ModOptions.debugTooltips}.
+     */
     public static void register() {
+        if (!ModOptions.debugTooltips) {
+            ModLog.debug("Debug tooltips are disabled; WAILA and item tooltip info is not registered");
+            return;
+        }
+
+        MinecraftForge.EVENT_BUS.register(new DebugTooltipHandler());
         FMLInterModComms.sendMessage("Waila", "register", WailaHandler.class.getName() + ".callbackRegister");
     }
 }

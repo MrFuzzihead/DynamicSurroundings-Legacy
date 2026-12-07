@@ -211,6 +211,9 @@ public final class ClientSmokeTest {
             pass = false;
             print("FAIL aurora was enabled but never rendered");
         }
+        if (ClientGameTests.checkTooltips(this.mc.thePlayer) > 0) {
+            pass = false;
+        }
         if (EXPECTED_NEAR_FOG_PERCENT > 0.0F && this.fogEnd > 0.0F) {
             float actual = this.fogStart / this.fogEnd * 100.0F;
             if (actual > EXPECTED_NEAR_FOG_PERCENT + 1.0F) {
